@@ -13,3 +13,7 @@ A separate complete native rerun reproduced all 720 saved native output/log bodi
 The inputs are authored positive-definite eight-variant, two-study summary-statistic cases. Planted indices are construction metadata. This is not a biobank replication, a clinical calibration trial or a claim of biological discovery. The guarantees of the repair and exhaustive control are conditional on an enumerated statistical model; no confidence interval or population-generalization claim is supported by this finite grid.
 
 A joint-coverage inspection application, public repository, native UI verification and deployment remain to be completed. The live portfolio count remains 48.
+
+## Application verification
+
+The application has 144 hash-bound case projections, four saved methods, editable sets, both posterior conventions, configuration exports and LD heatmaps. Node checked all 256 sets under both conventions for every case (73,728 comparisons). Browser checks cover methods, editing/undo, actual export, search, comparison selection, keyboard skip and a real missing-case/retry cycle. Widths 390 and 800 have no document overflow. Axe 4.10.3 reports zero violations and 48 passes in each theme after a named-div role repair; the filled CTA retains one overlap-related incomplete check. Spoken-reader, OS reduced-motion and native 200% zoom remain unverified. Initial strict probability assertions failed at roundoff below 7e-16; raw evidence is unchanged, assertions now use 1e-12 tolerance and the visual bar is clamped.
