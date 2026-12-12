@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="description"
+      content="Inspect exact joint-posterior coverage for a native MsCAVIAR audit of 144 authored loci."
+    />
+    <title>Locus Ledger — check what a confidence set covers</title>
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#desk">Skip to coverage desk</a>
+    <header>
+      <a class="brand" href="#">LOCUS <span>/</span> LEDGER</a>
+      <nav aria-label="Main">
+        <a href="#desk">Coverage desk</a><a href="#comparison">All cases</a
+        ><a href="#evidence">Study</a
+        ><button id="theme" aria-label="Switch color theme">Dark</button>
+      </nav>
+    </header>
+    <main>
+      <section class="opening">
+        <div>
+          <p class="kicker">
+            An executable MsCAVIAR audit · authored summary statistics
+          </p>
+          <h1>What does<br /><span>95%</span> cover?</h1>
+          <p class="lead">
+            A set can accumulate 95% of normalized variant weights without a 95%
+            chance of containing <em>every</em> causal variant. This desk checks
+            the joint probability directly.
+          </p>
+          <a class="primary" href="#desk"
+            >Inspect a returned set <span aria-hidden="true">↘</span></a
+          >
+        </div>
+        <div class="finding">
+          <p class="kicker">The registered result</p>
+          <strong>16 <small>/ 144</small></strong>
+          <p>
+            Returned sets fell below the requested joint posterior mass under
+            the current release’s likelihood semantics.
+          </p>
+          <div class="finding-rule">
+            <span>Lowest observed mass</span><b>87.46%</b>
+          </div>
+          <p class="fine">
+            A finite diagnostic, not a biobank replication or clinical
+            calibration claim.
+          </p>
+        </div>
+      </section>
+      <section id="desk" tabindex="-1">
+        <div class="section-head">
+          <div>
+            <p class="kicker">01 / Coverage desk</p>
+            <h2>Open the set. Check the mass.</h2>
+          </div>
+          <p>
+            All cases use eight variants in two studies. Start with the native
+            output, then inspect or edit its membership.
+          </p>
+        </div>
+        <p id="load-status" role="status">Loading saved evidence…</p>
+        <div id="error" hidden>
+          <h3>The saved case couldn’t be loaded.</h3>
+          <p>
+            The coverage calculation and export are unavailable until the
+            complete case loads.
+          </p>
+          <button id="retry">Try again</button>
+        </div>
+        <div id="app" hidden>
+          <div class="workspace">
+            <div class="control-panel" role="group" aria-label="Saved loci">
+              <div class="filters" role="group" aria-label="Case filter">
+                <button id="below" aria-pressed="true">Below 95%</button
+                ><button id="all" aria-pressed="false">All 144</button>
+              </div>
+              <label
+                >Find a case<input
+                  id="search"
+                  type="search"
+                  placeholder="Case number or LD family"
+              /></label>
+              <p id="case-count" class="fine"></p>
+              <div id="case-list" class="case-list"></div>
+            </div>
+            <div class="case-content">
+              <div class="case-title">
+                <div>
+                  <p class="kicker" id="case-id"></p>
+                  <h3 id="case-heading"></h3>
+                  <p id="case-meta" class="fine"></p>
+                </div>
+                <label
+                  >Posterior convention<select id="model">
+                    <option value="release">Current release (primary)</option>
+                    <option value="paper">Paper covariance model</option>
+                  </select></label
+                >
+              </div>
+              <div class="methods" role="group" aria-label="Set method">
+                <button data-method="native" aria-pressed="true">
+                  Native set</button
+                ><button data-method="joint_prefix" aria-pressed="false">
+                  Joint-mass repair</button
+                ><button data-method="union_bound" aria-pressed="false">
+                  Union bound</button
+                ><button data-method="optimal" aria-pressed="false">
+                  Exhaustive control
+                </button>
+              </div>
+              <div class="coverage">
+                <div>
+                  <p>Joint set mass</p>
+                  <strong id="mass">—</strong>
+                  <p id="mass-status" role="status"></p>
+                </div>
+                <div class="coverage-bar">
+                  <div class="track">
+                    <span id="mass-bar"></span><i aria-hidden="true"></i>
+                  </div>
+                  <p>0% <span>95% requested</span> 100%</p>
+                  <p id="set-size"></p>
+                </div>
+              </div>
+              <div class="table-scroll">
+                <table>
+                  <caption>
+                    Set membership and per-variant quantities under the selected
+                    posterior convention
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Include</th>
+                      <th scope="col">Normalized weight</th>
+                      <th scope="col">Marginal PIP</th>
+                      <th scope="col">Study 1 Z</th>
+                      <th scope="col">Study 2 Z</th>
+                    </tr>
+                  </thead>
+                  <tbody id="variants"></tbody>
+                </table>
+              </div>
+              <div class="edit-actions">
+                <button id="undo">Undo edit</button
+                ><button id="select-all">Include all</button
+                ><button id="clear">Clear set</button
+                ><button id="export">Download this calculation</button>
+              </div>
+              <p id="export-status" role="status"></p>
+              <p class="fine" id="quantity-note"></p>
+              <details>
+                <summary>Inspect the excluded posterior configurations</summary>
+                <p id="omitted-note"></p>
+                <div class="table-scroll">
+                  <table>
+                    <caption>
+                      Highest-mass omitted configurations; each row is a
+                      possible causal assignment
+                    </caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">Causal variants</th>
+                        <th scope="col">Posterior mass</th>
+                      </tr>
+                    </thead>
+                    <tbody id="omitted"></tbody>
+                  </table>
+                </div>
+              </details>
+              <details>
+                <summary>Inspect both linkage-disequilibrium matrices</summary>
+                <p class="fine">
+                  These positive-definite matrices are authored test inputs, not
+                  genetic measurements from people.
+                </p>
+                <div class="heatmaps" id="heatmaps"></div>
+              </details>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="comparison">
+        <div class="section-head">
+          <div>
+            <p class="kicker">02 / All cases</p>
+            <h2>The complete finite grid.</h2>
+          </div>
+          <p>
+            Every case is retained. Repair and control methods are evaluated
+            under the same enumerated model.
+          </p>
+        </div>
+        <div id="comparison-grid"></div>
+        <p class="fine">
+          Each column is one case, in registered order. A square marks a set
+          below 95% joint mass; a dot marks a set meeting it. Select any mark to
+          open its evidence.
+        </p>
+        <details>
+          <summary>Read the method totals</summary>
+          <div class="table-scroll">
+            <table>
+              <caption>
+                Counts and set sizes across all 144 authored loci
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Method</th>
+                  <th scope="col">Below 95%</th>
+                  <th scope="col">Total selected variants</th>
+                </tr>
+              </thead>
+              <tbody id="totals"></tbody>
+            </table>
+          </div>
+          <p>
+            The repair adds 17 variants across the grid. It is smaller than the
+            conventional union-bound control in two cases and matches exhaustive
+            minimum cardinality on this grid. That does not establish general
+            optimality or a scalable algorithm.
+          </p>
+        </details>
+      </section>
+      <section id="evidence">
+        <p class="kicker">03 / Study</p>
+        <h2>A probability check, with its assumptions attached.</h2>
+        <p>
+          Based on LaPierre, Taraszka, Huang, He, Hormozdiari and Eskin’s
+          <a
+            href="https://journals.plos.org/plosgenetics/article?id=10.1371/journal.pgen.1009733"
+            >Identifying causal variants by fine mapping across multiple
+            studies</a
+          >
+          (2021). The application extends a bounded audit of the current
+          released implementation with an editable joint-coverage certificate.
+        </p>
+        <details>
+          <summary>What ran and what was checked</summary>
+          <p>
+            The unmodified native release ran on 144 fixed two-study,
+            eight-variant cases. The grid varies three LD pairs, one to three
+            planted signals, two sample-size ratios, two heterogeneity settings
+            and four noise seeds. All 93 configurations with up to three causal
+            variants are enumerated per case.
+          </p>
+          <p>
+            An independent full-covariance calculation checked 13,392
+            likelihoods and set-membership sums. Native normalized weights
+            matched within printed precision. A separate full native run
+            reproduced 720 output/log bodies, records and summaries byte for
+            byte. The protocol and primary checker were frozen before the run;
+            an additional artifact checker was added afterwards and labelled
+            accordingly.
+          </p>
+        </details>
+        <details>
+          <summary>Why the three quantities differ</summary>
+          <p>
+            A marginal PIP is the posterior chance that one variant is causal.
+            Marginal PIPs can sum to more than one when several variants can be
+            causal. Normalizing them to sum to one creates a ranking weight;
+            accumulating those weights does not generally give the probability
+            of containing every causal variant.
+          </p>
+          <p>
+            Joint set mass sums only configurations whose causal variants are
+            all inside the selected set. The repair extends the native PIP order
+            until that mass reaches 0.95. The conventional union bound limits
+            the sum of excluded marginal PIPs. Both are model-bound checks.
+          </p>
+        </details>
+        <details>
+          <summary>Release semantics, attribution and limits</summary>
+          <p>
+            The pinned current code uses a distinct null-configuration
+            determinant term. The primary audit reproduces it explicitly to
+            isolate the stopping rule. The second posterior view uses the
+            paper’s full covariance convention. This diagnostic does not
+            establish that the paper’s original experiments or biological
+            calibration were wrong.
+          </p>
+          <p>
+            The inputs are authored summary statistics, not biobank records.
+            Planted variants are construction metadata, not biological
+            discoveries. The causal-count truncation, priors, LD and model
+            assumptions remain part of every probability shown. No population
+            confidence interval or clinical interpretation is supported.
+          </p>
+          <p>
+            The separately acquired MsCAVIAR source is GNU AGPLv3. The unchanged
+            source revision and reproducible build instructions are linked in
+            the repository; no native binary or model service is embedded in
+            this static site.
+          </p>
+        </details>
+        <p>
+          <a href="https://github.com/Harsh23Kashyap/locus-ledger"
+            >Source, frozen protocol and saved native evidence ↗</a
+          >
+        </p>
+      </section>
+    </main>
+    <footer>
+      Harsh Kashyap
+      <a href="mailto:harsh.kashyap2001@gmail.com"
+        >harsh.kashyap2001@gmail.com</a
+      ><span
+        >Authored research diagnostic · no individual-level genetic data</span
+      >
+    </footer>
+  </body>
+</html>
