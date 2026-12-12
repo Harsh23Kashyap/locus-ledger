@@ -1,0 +1,7 @@
+Max Causal = 3
+
+Total Likelihood = -1.116808e+01 SNP=8 
+
+threshold is 0
+0 9.700291e-01
+

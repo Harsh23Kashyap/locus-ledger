@@ -2,3 +2,5 @@ sources/
 build/
 __pycache__/
 .DS_Store
+results/*/locus-*/ldfiles.txt
+results/*/locus-*/zfiles.txt
