@@ -1,0 +1,11 @@
+{
+  "upstream_revision": "ee73afe9414fcd5e9791a58acab76601fbe3acc6",
+  "upstream_status": "",
+  "binary_sha256": "250c10a5cace50d4cc6417dc128f8ffc91b8fae1b664b8de2f2c26539e83869d",
+  "build_log": "",
+  "help_exit_status": 0,
+  "compiler": "g++-15 (Homebrew GCC 15.2.0_1) 15.2.0",
+  "gsl": "2.9",
+  "native_build_only": true,
+  "main_experiment_run": false
+}

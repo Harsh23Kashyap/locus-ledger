@@ -1,0 +1,15 @@
+# Paper and source reading
+
+LaPierre, Taraszka, Huang, He, Hormozdiari and Eskin, *Identifying causal variants by fine mapping across multiple studies*, PLOS Genetics (2021), DOI10.1371/journal.pgen.1009733.
+
+The entire 19-page main paper was read through EOF: all 1,174 layout lines, including methods and references, in ranges 1–220, 221–440, 441–690, 691–940 and 941–1174. The complete 15-page S1 supplement was also read: all 627 layout lines, including Table A and references. Rendered and visually inspected main-paper pages 5 and 15 and supplement pages 9 and 10, covering the main simulation comparison, covariance equations, heterogeneity sensitivity and out-of-sample LD comparison. Other charts were read via their text/captions; this is not an all-figure visual audit.
+
+Main PDF SHA256: efdd64384b4961bd1a9c9b36515061856158df6ddd0a42382af35d8c95758bb4. The article is CC BY. Released source is pinned to ee73afe9414fcd5e9791a58acab76601fbe3acc6, under GNU AGPLv3. The local upstream checkout remains separate from our prospective study and public runtime.
+
+The paper models shared causal indicators and correlated, study-specific noncentrality parameters. Set coverage is the posterior probability that all causal variants lie inside the returned set, not a per-variant probability. Default causal-count truncation, study sample sizes and covariance assumptions matter. The supplement already documents loss of calibration with out-of-sample LD, and loss of recall after low-PIP removal. These are existing findings, not discoveries by this project. The paper also cautions against overfitting heterogeneity and against direct comparisons to SuSiE's different credible-set target.
+
+All six first-party inference source/header files (1,272 lines total) have been inspected, plus README and Makefile. An initial combined code/license output was truncated; the relevant code portions were reread separately. Bundled Armadillo and system-library internals have not been exhaustively read. License identified as AGPLv3; no claim of exhaustive legal analysis.
+
+An implementation question worth prospectively testing: the current released greedy selector accumulates normalized posterior variant weights until rho, while the paper defines a set-level all-causal posterior probability. These quantities are not generally equal. A source-level observation is not yet an experimentally demonstrated defect or a claim about the paper's original experimental version. The full-rank likelihood also handles the null configuration differently from the non-null log-determinant path; this needs to be separated in a faithful executable oracle before making claims.
+
+Next: render the mathematical and supplemental figures, build the unmodified released implementation, then freeze a finite native-output/posterior audit with independent full-covariance checks and strong conventional controls. No main experiment, results, website or publication yet. No clinical interpretation or individual-level genotype data is involved.
