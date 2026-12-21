@@ -20,6 +20,7 @@ const cache = new Map();
 const pct = (v) =>
   (100 * v).toLocaleString(undefined, { maximumFractionDigits: 3 }) + "%";
 function renderCases() {
+  if (!index) return;
   const query = $("search").value.trim().toLowerCase();
   const rows = index.loci.filter(
     (r) =>
@@ -28,6 +29,8 @@ function renderCases() {
         .toLowerCase()
         .includes(query),
   );
+  const listScroll = $("case-list").scrollTop;
+  const focusedCase = document.activeElement?.dataset.case;
   $("case-count").textContent = `${rows.length} of 144 saved cases`;
   $("case-list").replaceChildren(
     ...rows.map((r) => {
@@ -40,13 +43,74 @@ function renderCases() {
       const details = document.createElement("span");
       details.textContent = `${r.signals} signal${r.signals === 1 ? "" : "s"} · native mass ${pct(r.native_mass)}`;
       b.append(title, details);
-      b.onclick = () => choose(r.id);
+      b.onclick = () => choose(r.id, true);
       return b;
     }),
   );
+  $("case-list").scrollTop = listScroll;
+  if (focusedCase)
+    $("case-list")
+      .querySelector(`[data-case="${focusedCase}"]`)
+      ?.focus({ preventScroll: true });
+  if (!rows.length) {
+    const note = document.createElement("p"),
+      reset = document.createElement("button");
+    note.textContent = "No cases match these filters.";
+    reset.textContent = "Show all 144 cases";
+    reset.onclick = () => {
+      filterBelow = false;
+      $("search").value = "";
+      $("all").setAttribute("aria-pressed", "true");
+      $("below").setAttribute("aria-pressed", "false");
+      renderCases();
+      $("search").focus();
+    };
+    $("case-list").append(note, reset);
+  }
 }
-async function choose(id) {
+function validCase(value, id) {
+  const r = value?.input,
+    c = value?.record;
+  const vector = (xs, n) =>
+    Array.isArray(xs) && xs.length === n && xs.every(Number.isFinite);
+  return (
+    r?.id === id &&
+    c?.id === id &&
+    [0, 1, 2].includes(r.ld_family) &&
+    Number.isInteger(r.signal_count) &&
+    vector(r.sample_sizes, 2) &&
+    Number.isFinite(r.tau) &&
+    Number.isFinite(r.seed) &&
+    Array.isArray(r.z) &&
+    r.z.length === 2 &&
+    r.z.every((xs) => vector(xs, 8)) &&
+    Array.isArray(r.R) &&
+    r.R.length === 2 &&
+    r.R.every(
+      (m) =>
+        Array.isArray(m) && m.length === 8 && m.every((xs) => vector(xs, 8)),
+    ) &&
+    vector(c.masks, 93) &&
+    new Set(c.masks).size === 93 &&
+    c.masks.every((m) => Number.isInteger(m) && m >= 0 && m <= 255) &&
+    ["release", "paper"].every(
+      (model) =>
+        vector(c[model + "_posterior"], 93) &&
+        c[model + "_posterior"].every((v) => v >= 0 && v <= 1) &&
+        Math.abs(c[model + "_posterior"].reduce((a, b) => a + b, 0) - 1) < 1e-8,
+    ) &&
+    Object.keys(labels).every(
+      (key) =>
+        Number.isInteger(c.arms?.[key]?.mask) &&
+        c.arms[key].mask >= 0 &&
+        c.arms[key].mask <= 255,
+    )
+  );
+}
+async function choose(id, restoreFocus = false) {
   const own = ++sequence;
+  data = undefined;
+  $("export").disabled = true;
   currentId = id;
   failedId = id;
   $("app").hidden = true;
@@ -71,8 +135,8 @@ async function choose(id) {
           .join("");
       if (digest !== meta.sha256) throw Error("Integrity mismatch");
       const value = JSON.parse(text);
-      if (value.input.id !== id || value.record.masks.length !== 93)
-        throw Error("Incomplete case");
+      if (!validCase(value, id)) throw Error("Incomplete case");
+      if (own !== sequence) return false;
       cache.set(id, value);
     }
     if (own !== sequence) return;
@@ -83,8 +147,14 @@ async function choose(id) {
     renderCases();
     render();
     $("app").hidden = false;
+    $("export").disabled = false;
+    if (restoreFocus)
+      $("case-list")
+        .querySelector(`[data-case="${id}"]`)
+        ?.focus({ preventScroll: true });
     $("load-status").textContent =
       `Complete saved evidence loaded for case ${id + 1}.`;
+    return true;
   } catch {
     if (own === sequence) {
       data = undefined;
@@ -177,24 +247,46 @@ function render(focusId) {
       box.className = "heatmap";
       const title = document.createElement("h4");
       title.textContent = `Study ${j + 1} LD · rows/columns v1…v8`;
-      const grid = document.createElement("div");
-      grid.className = "heat-grid";
-      grid.setAttribute("role", "img");
-      grid.setAttribute(
+      const scroll = document.createElement("div");
+      scroll.className = "heat-scroll";
+      scroll.tabIndex = 0;
+      scroll.setAttribute("role", "region");
+      scroll.setAttribute(
         "aria-label",
-        `Study ${j + 1} correlation matrix: ${matrix.map((row) => row.map((v) => v.toFixed(2)).join(", ")).join("; ")}`,
+        `Study ${j + 1} correlation matrix; scroll horizontally for all variants`,
       );
-      matrix.flat().forEach((v) => {
-        const cell = document.createElement("span");
-        cell.className = "heat-cell";
-        cell.textContent = v.toFixed(2);
-        cell.style.background =
-          v > 0.6 ? "#233c4e" : v > 0 ? "#c1d1dd" : "#e7eef2";
-        cell.style.color = v > 0.6 ? "#f5f5ee" : "#233c4e";
-        cell.setAttribute("aria-hidden", "true");
-        grid.append(cell);
+      const table = document.createElement("table");
+      table.className = "heat-table";
+      const caption = table.createCaption();
+      caption.textContent =
+        "Authored correlations, rounded to two decimals. Scroll sideways for all eight variants.";
+      const header = table.createTHead().insertRow();
+      for (const label of [
+        "Variant",
+        ...Array.from({ length: 8 }, (_, i) => `v${i + 1}`),
+      ]) {
+        const th = document.createElement("th");
+        th.scope = "col";
+        th.textContent = label;
+        header.append(th);
+      }
+      const body = table.createTBody();
+      matrix.forEach((values, i) => {
+        const row = body.insertRow(),
+          label = document.createElement("th");
+        label.scope = "row";
+        label.textContent = `v${i + 1}`;
+        row.append(label);
+        values.forEach((v) => {
+          const cell = row.insertCell();
+          cell.textContent = v.toFixed(2);
+          cell.style.background =
+            v > 0.6 ? "#233c4e" : v > 0 ? "#c1d1dd" : "#e7eef2";
+          cell.style.color = v > 0.6 ? "#f5f5ee" : "#233c4e";
+        });
       });
-      box.append(title, grid);
+      scroll.append(table);
+      box.append(title, scroll);
       return box;
     }),
   );
@@ -212,10 +304,12 @@ function comparison() {
   const rows = index.loci;
   $("comparison-grid").replaceChildren(
     ...Object.entries(labels).map(([key, label]) => {
-      const line = document.createElement("div");
+      const line = document.createElement("details");
       line.className = "method-line";
-      const title = document.createElement("p");
-      title.textContent = label;
+      line.open = key === "native";
+      const title = document.createElement("summary");
+      title.textContent = `${label} · ${rows.filter((r) => r.arms[key].release_mass < 0.95 - 1e-9).length} below 95%`;
+
       const grid = document.createElement("div");
       grid.className = "case-marks";
       rows.forEach((r) => {
@@ -232,12 +326,14 @@ function comparison() {
           $("all").setAttribute("aria-pressed", "true");
           $("below").setAttribute("aria-pressed", "false");
           $("search").value = "";
-          choose(r.id).then(() =>
-            $("desk").scrollIntoView({
-              behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
-                ? "instant"
-                : "smooth",
-            }),
+          choose(r.id).then(
+            (ready) =>
+              ready &&
+              $("desk").scrollIntoView({
+                behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+                  ? "instant"
+                  : "smooth",
+              }),
           );
         };
         grid.append(b);
@@ -259,7 +355,25 @@ async function load() {
     const r = await fetch("index.json");
     if (!r.ok) throw Error(r.status);
     const value = await r.json();
-    if (value.loci.length !== 144 || value.summary.native_below_target !== 16)
+    if (
+      !Array.isArray(value.loci) ||
+      value.loci.length !== 144 ||
+      value.summary?.native_below_target !== 16 ||
+      !value.loci.every(
+        (r, id) =>
+          r.id === id &&
+          [0, 1, 2].includes(r.family) &&
+          Number.isFinite(r.native_mass) &&
+          Number.isInteger(r.signals) &&
+          r.file === `loci/${String(id).padStart(3, "0")}.json` &&
+          /^[a-f0-9]{64}$/.test(r.sha256) &&
+          Object.keys(labels).every(
+            (key) =>
+              Number.isFinite(r.arms?.[key]?.release_mass) &&
+              Number.isInteger(r.arms[key].size),
+          ),
+      )
+    )
       throw Error("Incomplete index");
     index = value;
     comparison();
@@ -288,6 +402,7 @@ document
   .forEach(
     (b) =>
       (b.onclick = () =>
+        data &&
         change(data.record.arms[b.dataset.method].mask, b.dataset.method)),
   );
 $("select-all").onclick = () => change(255, "manual");
